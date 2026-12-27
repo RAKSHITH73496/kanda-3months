@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You ✨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07030c;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 200, 225, 0.28);
+      --text: #fff7fb;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+    }
+
+    canvas#fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .page {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(24px) scale(0.97);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+      z-index: 1;
+      overflow-y: auto;
+    }
+
+    .page.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    /* PAGE 1: Pure minimal heart + arrow + popup */
+    #page1 {
+      background: radial-gradient(circle at 50% 50%, #1c0b29 0%, #07030c 75%);
+    }
+
+    .intro-stage {
+      position: relative;
+      width: min(440px, 94vw);
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      z-index: 3;
+    }
+
+    .popup-msg {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 195, 224, 0.5);
+      backdrop-filter: blur(10px);
+      font-size: 0.98rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(255, 64, 129, 0.35);
+      animation: popFloat 1.8s ease-in-out infinite;
+    }
+
+    @keyframes popFloat {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -6px); }
+    }
+
+    .heart-target {
+      width: 118px;
+      height: 118px;
+      filter: drop-shadow(0 0 24px rgba(255, 59, 127, 0.85));
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .heart-target.hit {
+      transform: scale(1.45);
+      filter: drop-shadow(0 0 48px #ffd166);
+    }
+
+    .arrow-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      padding: 8px;
+      color: #ffe3a3;
+      filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.75));
+      transition: transform 0.2s ease;
+      position: relative;
+      z-index: 4;
+    }
+
+    .arrow-btn:hover {
+      transform: translateX(5px) scale(1.08);
+    }
+
+    .arrow-btn.shoot {
+      animation: shootArrow 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+
+    @keyframes shootArrow {
+      0% { transform: translateX(0) scale(1); }
+      100% { transform: translateX(-138px) scale(1.25); opacity: 0; }
+    }
+
+    .color-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      background: conic-gradient(
+        from 0deg,
+        #ff2e63,
+        #ff9e00,
+        #ffe600,
+        #00f5d4,
+        #00bbf9,
+        #9b5de5,
+        #ff2e63
+      );
+      mix-blend-mode: screen;
+    }
+
+    .color-flash.burst {
+      animation: rainbowBurst 1.15s ease-out forwards;
+    }
+
+    @keyframes rainbowBurst {
+      0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+      25% { opacity: 0.95; transform: scale(1.2) rotate(45deg); }
+      100% { opacity: 0; transform: scale(1.9) rotate(130deg); }
+    }
+
+    /* PAGES 2, 3, 4 */
+    .bg-mesh {
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255, 59, 127, 0.32), transparent 45%),
+        radial-gradient(circle at 82% 25%, rgba(0, 229, 255, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(255, 209, 102, 0.24), transparent 50%),
+        linear-gradient(155deg, #24072b 0%, #10051b 60%, #07020c 100%);
+    }
+
+    .card {
+      width: min(520px, 95vw);
+      padding: 32px 24px;
+      border-radius: 30px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 210, 230, 0.35);
+      margin-bottom: 14px;
+    }
+
+    h1, h2 {
+      font-size: clamp(1.5rem, 5vw, 2.05rem);
+      background: linear-gradient(90deg, #fff, #ff9ebb, #ffe3a3, #72efdd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      font-size: 0.92rem;
+      color: #ffd6e7;
+      margin-bottom: 20px;
+    }
+
+    .lines {
+      display: grid;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 22px;
+    }
+
+    .line {
+      padding: 12px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 200, 225, 0.24);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .line.final {
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.08rem;
+      background: linear-gradient(135deg, rgba(255, 59, 127, 0.35), rgba(255, 209, 102, 0.2));
+    }
+
+    .video-box {
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 210, 230, 0.35);
+      background: #000;
+      margin-bottom: 16px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    video {
+      width: 100%;
+      max-height: 56vh;
+      display: block;
+      object-fit: contain;
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button.ui-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #ff3b7f, #ff85a1);
+      box-shadow: 0 10px 26px rgba(255, 59, 127, 0.4);
+      transition: transform 0.2s ease;
+    }
+
+    button.ui-btn:hover { transform: translateY(-2px); }
+
+    button.ui-btn.ghost {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 210, 230, 0.35);
+      box-shadow: none;
+    }
+
+    .promise-box {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 200, 225, 0.35);
+      line-height: 1.65;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+  <div class="color-flash" id="colorFlash"></div>
+
+  <!-- PAGE 1: ONLY Heart + Arrow + Popup -->
+  <section class="page active" id="page1">
+    <div class="intro-stage">
+      <div class="popup-msg">Spandu, click the arrow ✨</div>
+
+      <svg class="heart-target" id="targetHeart" viewBox="0 0 100 100" aria-label="Heart">
+        <defs>
+          <linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff9ebb" />
+            <stop offset="55%" stop-color="#ff2e63" />
+            <stop offset="100%" stop-color="#a80d44" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#hg1)" d="M50 86 C50 86 12 60 12 34 C12 20 23 12 35 12 C43 12 48 17 50 22 C52 17 57 12 65 12 C77 12 88 20 88 34 C88 60 50 86 50 86 Z" />
+      </svg>
+
+      <button class="arrow-btn" id="arrowBtn" aria-label="Click the arrow">
+        <svg width="76" height="44" viewBox="0 0 76 44" fill="none">
+          <path d="M72 22H14M14 22L32 4M14 22L32 40" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- PAGE 2: Dec 31 Anniversary & Lines -->
+  <section class="page bg-mesh" id="page2">
+    <div class="card">
+      <div class="pill">💍 Wedding Anniversary • Dec 31</div>
+      <h1>Happy Anniversary, Kanda 💖</h1>
+      <p class="sub">Page 1 / 3 • Namma preethiya maathugalu</p>
+
+      <div class="lines" id="lines">
+        <div class="line">Kanda, nan badkiro vargu hige chenag nodkotini ma.</div>
+        <div class="line">Yare bandru yene madidru ninna bitkodala.</div>
+        <div class="line">Nin kai hidkond nedyo ase, nin jothe iro kansu yella begga sigli.</div>
+        <div class="line final">Lovee uu jasti kanda ❤️</div>
+      </div>
+
+      <div class="nav-row">
+        <button class="ui-btn ghost" onclick="goPage(1)">← Start</button>
+        <button class="ui-btn ghost" onclick="playLines()">Replay lines ↻</button>
+        <button class="ui-btn" onclick="goPage(3)">Next Page →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: Video Memory Page -->
+  <section class="page bg-mesh" id="page3">
+    <div class="card">
+      <div class="pill">🎬 Memory Reel</div>
+      <h2>For You, Kanda ✨</h2>
+      <p class="sub">Page 2 / 3 • Play button tap maadi</p>
+
+      <div class="video-box">
+        <video id="memVideo" src="InShot_20261114_193737413.mp4" playsinline controls preload="metadata"></video>
+      </div>
+
+      <div class="nav-row">
+        <button class="ui-btn" id="playVideoBtn">▶ Play Video</button>
+        <button class="ui-btn ghost" id="muteVideoBtn">🔊 Sound On/Off</button>
+        <button class="ui-btn ghost" onclick="goPage(2)">← Back</button>
+        <button class="ui-btn" onclick="goPage(4)">Next Page →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: Forever Promise -->
+  <section class="page bg-mesh" id="page4">
+    <div class="card">
+      <div class="pill">♾️ Dec 31 Forever</div>
+      <h2>Namma Promise 💍</h2>
+      <p class="sub">Page 3 / 3</p>
+
+      <div class="promise-box">
+        Ee varsha mugiyuva <strong>Dec 31</strong> inda prathi varshavu ninnajothe ne.
+        Kanda, nin kai hidkond nedyo ase, nin jothe iro kansu yella begga sigli.
+        <br /><br />
+        <strong>Lovee uu jasti kanda ❤️</strong>
+      </div>
+
+      <div class="nav-row">
+        <button class="ui-btn ghost" onclick="goPage(3)">← Video</button>
+        <button class="ui-btn" onclick="burstColors(window.innerWidth/2, window.innerHeight/2, 90)">🎆 Fireworks</button>
+        <button class="ui-btn ghost" onclick="goPage(1)">Restart ↻</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const pages = {
+      1: document.getElementById("page1"),
+      2: document.getElementById("page2"),
+      3: document.getElementById("page3"),
+      4: document.getElementById("page4")
+    };
+
+    function goPage(num) {
+      Object.values(pages).forEach((p) => p.classList.remove("active"));
+      pages[num].classList.add("active");
+      if (num === 2) playLines();
+      if (num !== 3) {
+        const v = document.getElementById("memVideo");
+        v.pause();
+      }
+    }
+
+    // Arrow hits Heart -> Colorful burst -> Page 2
+    const arrowBtn = document.getElementById("arrowBtn");
+    const targetHeart = document.getElementById("targetHeart");
+    const colorFlash = document.getElementById("colorFlash");
+    let shooting = false;
+
+    arrowBtn.addEventListener("click", () => {
+      if (shooting) return;
+      shooting = true;
+      arrowBtn.classList.add("shoot");
+
+      setTimeout(() => {
+        targetHeart.classList.add("hit");
+        colorFlash.classList.remove("burst");
+        void colorFlash.offsetWidth;
+        colorFlash.classList.add("burst");
+
+        const r = targetHeart.getBoundingClientRect();
+        burstColors(r.left + r.width / 2, r.top + r.height / 2, 120);
+      }, 360);
+
+      setTimeout(() => {
+        goPage(2);
+        arrowBtn.classList.remove("shoot");
+        targetHeart.classList.remove("hit");
+        shooting = false;
+      }, 1050);
+    });
+
+    // Sequential lines animation on Page 2
+    const lineEls = [...document.querySelectorAll(".line")];
+    function playLines() {
+      lineEls.forEach((el) => el.classList.remove("show"));
+      lineEls.forEach((el, idx) => {
+        setTimeout(() => {
+          el.classList.add("show");
+          const rect = el.getBoundingClientRect();
+          burstColors(rect.left + rect.width / 2, rect.top + rect.height / 2, 18);
+        }, 350 + idx * 1050);
+      });
+    }
+
+    // Video controls on Page 3
+    const memVideo = document.getElementById("memVideo");
+    document.getElementById("playVideoBtn").addEventListener("click", () => {
+      memVideo.muted = false;
+      memVideo.play();
+    });
+    document.getElementById("muteVideoBtn").addEventListener("click", () => {
+      memVideo.muted = !memVideo.muted;
+    });
+
+    // Colorful Canvas Fireworks & Hearts
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    let w, h;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const palette = ["#ff2e63", "#ff9e00", "#ffe600", "#00f5d4", "#00bbf9", "#9b5de5", "#ff85a1"];
+    const particles = [];
+
+    function burstColors(x, y, count = 60) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = Math.random() * 7 + 2;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: Math.random() * 8 + 4,
+          alpha: 1,
+          decay: Math.random() * 0.015 + 0.01,
+          color: palette[i % palette.length],
+          rot: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawHeart(x, y, size, color, alpha, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const s = size / 16;
+      ctx.moveTo(0, 5 * s);
+      ctx.bezierCurveTo(-9 * s, -4 * s, -16 * s, 4 * s, 0, 16 * s);
+      ctx.bezierCurveTo(16 * s, 4 * s, 9 * s, -4 * s, 0, 5 * s);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.alpha -= p.decay;
+        drawHeart(p.x, p.y, p.size, p.color, p.alpha, p.rot);
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(frame);
+    }
+    frame();
+  </script>
+</body>
+</html>
